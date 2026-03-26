@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WOLF LABS | Homework: Procrastination (B1)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- TEMA PREMIUM GLASSMORPHISM MOBILE --- */
+        :root {
+            --bg: #0a0a0a;
+            --surface: rgba(255, 255, 255, 0.04);
+            --surface-hover: rgba(255, 255, 255, 0.08);
+            --border: rgba(255, 255, 255, 0.1);
+            --accent: #1DB954;
+            --accent-dim: rgba(29, 185, 84, 0.15);
+            --correct: #1DB954;
+            --incorrect: #E91429;
+            --text-main: #FFFFFF;
+            --text-dim: #B3B3B3;
+            --font: 'Inter', system-ui, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font); }
+
+        body {
+            background: radial-gradient(circle at top left, #1a1a2e, #050505);
+            background-attachment: fixed;
+            color: var(--text-main);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- CABEÇALHO --- */
+        .header {
+            position: fixed;
+            top: 0; left: 0; right: 0; z-index: 100;
+            background: rgba(10, 10, 10, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo { font-weight: 800; font-size: 0.85rem; letter-spacing: 1.5px; color: #fff; }
+        .logo span { color: var(--accent); }
+        
+        .progress-bar-container {
+            position: absolute; bottom: -1px; left: 0; right: 0; height: 3px; background: rgba(255,255,255,0.05);
+        }
+        .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.4s ease; box-shadow: 0 0 10px rgba(29, 185, 84, 0.5); }
+
+        /* --- RECIPIENTE PRINCIPAL --- */
+        main {
+            flex: 1; margin-top: 60px; margin-bottom: 80px; position: relative;
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+
+        .step {
+            position: absolute; width: 100%; max-width: 500px; opacity: 0; pointer-events: none;
+            transform: translateX(30px); transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            visibility: hidden; display: flex; flex-direction: column; gap: 20px;
+        }
+
+        .step.active { opacity: 1; pointer-events: auto; transform: translateX(0); visibility: visible; position: relative; }
+        .step.exiting { transform: translateX(-30px); opacity: 0; }
+
+        /* --- TIPOGRAFIA & CARTÕES --- */
+        .tag { color: var(--accent); font-size: 0.75rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 5px; }
+        h1 { font-size: 2rem; font-weight: 800; line-height: 1.2; margin-bottom: 10px; letter-spacing: -0.5px; }
+        p.subtitle { color: var(--text-dim); font-size: 1.05rem; margin-bottom: 20px; }
+
+        .question-box {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+            padding: 30px 25px; text-align: center; backdrop-filter: blur(12px); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        .question-text { font-size: 1.2rem; font-weight: 600; line-height: 1.5; color: #fff; }
+
+        /* --- ESCOLHA MÚLTIPLA --- */
+        .mc-options { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+        .mc-btn {
+            background: var(--surface); border: 1px solid var(--border); color: #fff;
+            padding: 16px 20px; border-radius: 14px; font-size: 1.05rem; font-weight: 600;
+            text-align: left; transition: all 0.3s; cursor: pointer; width: 100%;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .mc-btn:hover { background: var(--surface-hover); border-color: rgba(255, 255, 255, 0.2); }
+        .mc-btn.correct { border-color: var(--accent); background: var(--accent-dim); box-shadow: 0 0 15px rgba(29, 185, 84, 0.2); }
+        .mc-btn.correct::after { content: '✓'; color: var(--accent); font-weight: 800; font-size: 1.2rem; }
+        .mc-btn.incorrect { border-color: var(--incorrect); background: rgba(233, 20, 41, 0.15); }
+        .mc-btn.incorrect::after { content: '✕'; color: var(--incorrect); font-weight: 800; font-size: 1.2rem; }
+
+        /* --- CONSTRUTOR DE FRASES --- */
+        .drop-zone {
+            min-height: 100px; border: 2px dashed rgba(255, 255, 255, 0.2); border-radius: 16px;
+            margin-bottom: 20px; display: flex; align-items: center; justify-content: center;
+            padding: 15px; gap: 8px; flex-wrap: wrap; transition: all 0.3s; background: rgba(0, 0, 0, 0.2);
+        }
+        .drop-zone.success { border-color: var(--correct); border-style: solid; background: var(--accent-dim); box-shadow: 0 0 20px rgba(29, 185, 84, 0.15); }
+        .word-bank { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+        .word-chip {
+            padding: 12px 20px; background: rgba(255, 255, 255, 0.1); border: 1px solid var(--border);
+            border-radius: 500px; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer;
+            user-select: none; transition: all 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .word-chip:active { transform: scale(0.95); background: rgba(255,255,255,0.2); }
+        .word-chip.used { opacity: 0; pointer-events: none; transform: scale(0.8); }
+
+        /* --- CHAT SCENARIO --- */
+        .chat-container { display: flex; flex-direction: column; gap: 15px; width: 100%; }
+        .msg { padding: 16px 20px; border-radius: 16px; max-width: 85%; font-size: 1.05rem; }
+        .msg.friend { background: #282828; align-self: flex-start; border-bottom-left-radius: 4px; color: #fff; }
+        .msg.you { background: var(--accent); color: #000; align-self: flex-end; border-bottom-right-radius: 4px; display: none; font-weight: 600;}
+        .chat-option { padding: 16px 20px; background: var(--surface); border-radius: 12px; cursor: pointer; text-align: left; color: #fff; font-weight: 600; border: 1px solid var(--border); transition: 0.2s;}
+        .chat-option:hover { border-color: var(--accent); }
+
+        /* --- ERROR FINDER --- */
+        .highlight-zone { padding: 30px 20px; background: rgba(255,255,255,0.03); border-radius: 16px; margin-bottom: 20px; border: 1px solid var(--border); text-align: center;}
+        .error-sentence { font-size: 1.3rem; word-spacing: 3px; line-height: 2; font-weight: 600; color: #fff;}
+        .error-word { display: inline-block; padding: 5px 10px; cursor: pointer; border-radius: 8px; transition: 0.2s; }
+        .error-word:hover { background: rgba(255,255,255,0.1); }
+
+        /* --- NAVEGAÇÃO INFERIOR --- */
+        .bottom-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: rgba(10, 10, 10, 0.8); backdrop-filter: blur(16px);
+            padding: 15px 20px; border-top: 1px solid var(--border);
+            display: flex; justify-content: center; z-index: 100;
+        }
+
+        .next-btn {
+            background: var(--text-main); color: #000; border: none; padding: 16px 0;
+            border-radius: 500px; font-size: 1.1rem; font-weight: 800; letter-spacing: 1px;
+            width: 100%; max-width: 500px; cursor: pointer; transition: all 0.3s; text-transform: uppercase;
+        }
+        .next-btn:disabled { opacity: 0.3; pointer-events: none; background: rgba(255,255,255,0.2); color: rgba(255,255,255,0.5); }
+        .next-btn.ready { background: var(--accent); color: #000; box-shadow: 0 0 20px rgba(29, 185, 84, 0.4); transform: translateY(-2px); }
+
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25%, 75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="logo">WOLF LABS <span>|</span> HOMEWORK</div>
+        <div style="color: var(--text-dim); font-size: 0.8rem; font-weight: 700;" id="step-counter">1/9</div>
+        <div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+    </header>
+
+    <main>
+        <!-- INTRODUÇÃO -->
+        <section class="step active" id="step-0">
+            <div class="tag">TRAINING MISSION (B1)</div>
+            <h1>Procrastination</h1>
+            <p class="subtitle">Complete this interactive review to lock in the advanced vocabulary and grammar from today's session.</p>
+            
+            <div class="question-box" style="background: transparent; border: none; padding: 0; box-shadow: none;">
+                <div style="background: var(--surface); border: 1px solid var(--border); padding: 15px; border-radius: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 15px; text-align: left;">
+                    <span style="font-size: 1.5rem;">💬</span>
+                    <div><h3 style="font-size: 0.95rem; margin:0; color: #fff;">Chat Scenarios</h3><p style="margin:0; font-size: 0.8rem; color: var(--text-dim);">Choose the correct reply</p></div>
+                </div>
+                <div style="background: var(--surface); border: 1px solid var(--border); padding: 15px; border-radius: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 15px; text-align: left;">
+                    <span style="font-size: 1.5rem;">🔍</span>
+                    <div><h3 style="font-size: 0.95rem; margin:0; color: #fff;">Error Detection</h3><p style="margin:0; font-size: 0.8rem; color: var(--text-dim);">Find the grammar mistake</p></div>
+                </div>
+                <div style="background: var(--surface); border: 1px solid var(--border); padding: 15px; border-radius: 16px; display: flex; align-items: center; gap: 15px; text-align: left;">
+                    <span style="font-size: 1.5rem;">🧩</span>
+                    <div><h3 style="font-size: 0.95rem; margin:0; color: #fff;">Sentence Builder</h3><p style="margin:0; font-size: 0.8rem; color: var(--text-dim);">Assemble the exact sentence</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Q1: VOCABULÁRIO MCQ -->
+        <section class="step" id="step-1">
+            <div class="tag">VOCABULARY</div>
+            <div class="question-box">
+                <p class="question-text">A strong feeling of fear or worry about a future task is called...</p>
+            </div>
+            <div class="mc-options">
+                <button class="mc-btn" data-correct="false" onclick="selectOption(this)">Deadline</button>
+                <button class="mc-btn" data-correct="true" onclick="selectOption(this)">Dread</button>
+                <button class="mc-btn" data-correct="false" onclick="selectOption(this)">Self-compassion</button>
+            </div>
+        </section>
+
+        <!-- Q2: CHAT SCENARIO (MODALS) -->
+        <section class="step" id="step-2">
+            <div class="tag">LIVE CHAT (MODALS)</div>
+            <p class="question-text" style="text-align: center; margin-bottom: 10px;">Choose the correct reply.</p>
+            <div class="chat-container">
+                <div class="msg friend">"I've been working on this code for 14 hours straight!"</div>
+                <div class="chat-options" id="chat1" style="display: flex; flex-direction: column; gap: 10px;">
+                    <div class="chat-option" onclick="handleChat(this, false, 'chat1')">You can't be exhausted!</div>
+                    <div class="chat-option" onclick="handleChat(this, true, 'chat1')">You must be exhausted! Take a break.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Q3: ERROR DETECTION (MODALS) -->
+        <section class="step" id="step-3">
+            <div class="tag">ERROR DETECTION</div>
+            <p class="question-text" style="text-align: center; margin-bottom: 10px;">Tap the <strong>wrong</strong> word.</p>
+            <div class="highlight-zone">
+                <div class="error-sentence">
+                    <span class="error-word" onclick="genericCorrect(this, false)">That</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">can't</span>
+                    <span class="error-word" onclick="genericCorrect(this, true)">to</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">be</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">true!</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">I</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">don't</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">believe</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">it.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Q4: CONSTRUTOR DE FRASES (PHRASAL VERBS) -->
+        <section class="step" id="step-4">
+            <div class="tag">SENTENCE BUILDER</div>
+            <div class="question-box" style="margin-bottom: 0;">
+                <p class="question-text">Unscramble the advice:</p>
+            </div>
+            <div class="drop-zone" id="dz1"></div>
+            <div class="word-bank" id="wb1">
+                <div class="word-chip" onclick="moveWord(this, 'dz1', ['You', 'shouldn\\'t', 'put', 'off', 'your', 'work'])">work</div>
+                <div class="word-chip" onclick="moveWord(this, 'dz1', ['You', 'shouldn\\'t', 'put', 'off', 'your', 'work'])">off</div>
+                <div class="word-chip" onclick="moveWord(this, 'dz1', ['You', 'shouldn\\'t', 'put', 'off', 'your', 'work'])">You</div>
+                <div class="word-chip" onclick="moveWord(this, 'dz1', ['You', 'shouldn\\'t', 'put', 'off', 'your', 'work'])">your</div>
+                <div class="word-chip" onclick="moveWord(this, 'dz1', ['You', 'shouldn\\'t', 'put', 'off', 'your', 'work'])">shouldn't</div>
+                <div class="word-chip" onclick="moveWord(this, 'dz1', ['You', 'shouldn\\'t', 'put', 'off', 'your', 'work'])">put</div>
+            </div>
+        </section>
+
+        <!-- Q5: CHAT SCENARIO (3RD CONDITIONAL) -->
+        <section class="step" id="step-5">
+            <div class="tag">LIVE CHAT (3RD CONDITIONAL)</div>
+            <p class="question-text" style="text-align: center; margin-bottom: 10px;">Choose the correct reply.</p>
+            <div class="chat-container">
+                <div class="msg friend">"I missed the flight because I woke up so late!"</div>
+                <div class="chat-options" id="chat2" style="display: flex; flex-direction: column; gap: 10px;">
+                    <div class="chat-option" onclick="handleChat(this, true, 'chat2')">If you had woken up early, you wouldn't have missed it.</div>
+                    <div class="chat-option" onclick="handleChat(this, false, 'chat2')">If you have woke up early, you didn't miss it.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Q6: ERROR DETECTION (3RD CONDITIONAL) -->
+        <section class="step" id="step-6">
+            <div class="tag">ERROR DETECTION</div>
+            <p class="question-text" style="text-align: center; margin-bottom: 10px;">Tap the <strong>wrong</strong> word.</p>
+            <div class="highlight-zone">
+                <div class="error-sentence">
+                    <span class="error-word" onclick="genericCorrect(this, false)">If</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">I</span>
+                    <span class="error-word" onclick="genericCorrect(this, true)">have</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">started</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">earlier,</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">I</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">would</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">have</span>
+                    <span class="error-word" onclick="genericCorrect(this, false)">finished.</span>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Q7: CONSTRUTOR DE FRASES (3RD CONDITIONAL) -->
+        <section class="step" id="step-7">
+            <div class="tag">SENTENCE BUILDER (UNREAL PAST)</div>
+            <div class="question-box" style="margin-bottom: 0;">
+                <p class="question-text">Unscramble the unreal past (If-clause):</p>
+            </div>
+            
+            <div class="drop-zone" id="dz2"></div>
+            
+            <div class="word-bank" id="wb2">
+                <div class="word-chip" onclick="moveWord(this, 'dz2', ['If', 'I', 'had', 'started', 'earlier'])">had</div>
+                <div class="word-chip" onclick="moveWord(this, 'dz2', ['If', 'I', 'had', 'started', 'earlier'])">started</div>
+                <div class="word-chip" onclick="moveWord(this, 'dz2', ['If', 'I', 'had', 'started', 'earlier'])">If</div>
+                <div class="word-chip" onclick="moveWord(this, 'dz2', ['If', 'I', 'had', 'started', 'earlier'])">earlier</div>
+                <div class="word-chip" onclick="moveWord(this, 'dz2', ['If', 'I', 'had', 'started', 'earlier'])">I</div>
+            </div>
+        </section>
+
+        <!-- CONCLUSÃO -->
+        <section class="step" id="step-8">
+            <div style="text-align: center; margin-top: 40px;">
+                <div style="width: 80px; height: 80px; background: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto; box-shadow: 0 0 30px rgba(29, 185, 84, 0.4);">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width: 40px; height: 40px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </div>
+                <h1 style="color: var(--accent);">Mission Complete</h1>
+                <p class="subtitle">Your homework data has been successfully processed and synced to the teacher's database.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- AÇÃO INFERIOR -->
+    <div class="bottom-bar">
+        <button class="next-btn" id="nextBtn" onclick="nextStep()">Start Homework</button>
+    </div>
+
+    <script>
+        let currentStep = 0;
+        const steps = document.querySelectorAll('.step');
+        const totalSteps = steps.length;
+        const nextBtn = document.getElementById('nextBtn');
+        const progressBar = document.getElementById('progressBar');
+        const stepCounter = document.getElementById('step-counter');
+
+        let buildState = { 'dz1': [], 'dz2': [] };
+
+        function updateUI() {
+            steps.forEach((step, index) => {
+                if(index === currentStep) {
+                    step.classList.remove('exiting');
+                    step.classList.add('active');
+                } else if (index < currentStep) {
+                    step.classList.remove('active');
+                    step.classList.add('exiting');
+                } else {
+                    step.classList.remove('active', 'exiting');
+                }
+            });
+
+            const progress = (currentStep / (totalSteps - 1)) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            if(currentStep === 0) {
+                stepCounter.innerText = "INTRO";
+            } else if (currentStep === totalSteps - 1) {
+                stepCounter.innerText = "DONE";
+            } else {
+                stepCounter.innerText = `${currentStep}/${totalSteps - 2}`;
+            }
+
+            if (currentStep === 0) {
+                nextBtn.innerText = "START HOMEWORK";
+                nextBtn.disabled = false;
+                nextBtn.classList.add('ready');
+            } else if (currentStep === totalSteps - 1) {
+                nextBtn.innerText = "CLOSE SYSTEM";
+                nextBtn.disabled = false;
+                nextBtn.classList.add('ready');
+            } else {
+                nextBtn.innerText = "NEXT QUESTION";
+                nextBtn.disabled = true;
+                nextBtn.classList.remove('ready');
+            }
+        }
+
+        function nextStep() {
+            if (currentStep === totalSteps - 1) {
+                alert("You can close this window now.");
+                return;
+            }
+            currentStep++;
+            updateUI();
+        }
+
+        // --- LÓGICA DE ESCOLHA MÚLTIPLA ---
+        function selectOption(btn) {
+            const parentStep = btn.closest('.step');
+            const allBtns = parentStep.querySelectorAll('.mc-btn');
+            
+            if (parentStep.classList.contains('answered-correctly')) return;
+
+            if (btn.dataset.correct === "true") {
+                btn.classList.remove('incorrect');
+                btn.classList.add('correct');
+                allBtns.forEach(b => { if (b !== btn) { b.style.opacity = '0.4'; } b.style.pointerEvents = 'none'; });
+                parentStep.classList.add('answered-correctly');
+                nextBtn.disabled = false;
+                nextBtn.classList.add('ready');
+            } else {
+                btn.classList.add('incorrect');
+                btn.style.animation = 'shake 0.4s';
+                btn.style.pointerEvents = 'none';
+                setTimeout(() => { btn.style.animation = ''; }, 400);
+            }
+        }
+
+        // --- LÓGICA CHAT SCENARIO ---
+        function handleChat(btn, isCorrect, containerId) {
+            const container = document.getElementById(containerId);
+            const options = Array.from(container.querySelectorAll('.chat-option'));
+            
+            if (container.classList.contains('answered-correctly')) return;
+
+            if(isCorrect) {
+                options.forEach(b => b.style.pointerEvents = 'none');
+                btn.style.borderColor = 'var(--correct)';
+                btn.style.background = 'var(--correct)';
+                btn.style.color = '#000';
+                container.classList.add('answered-correctly');
+                
+                setTimeout(() => {
+                    container.innerHTML += `<div class="msg you" style="display:block;">${btn.innerText}</div>`;
+                    // Hide original options to simulate chat flow
+                    options.forEach(b => b.style.display = 'none');
+                    nextBtn.disabled = false;
+                    nextBtn.classList.add('ready');
+                }, 600);
+            } else {
+                btn.style.borderColor = 'var(--incorrect)';
+                btn.style.background = 'var(--incorrect)';
+                btn.style.color = '#fff';
+                btn.style.animation = 'shake 0.4s';
+                setTimeout(() => { 
+                    btn.style.animation = ''; 
+                    btn.style.background = 'var(--surface)';
+                    btn.style.borderColor = 'var(--border)';
+                }, 800);
+            }
+        }
+
+        // --- LÓGICA ERROR DETECTION ---
+        function genericCorrect(btn, isCorrect) {
+            const parent = btn.parentElement.parentElement; // gets the highlight-zone or step
+            const stepContainer = btn.closest('.step');
+            
+            if(stepContainer.classList.contains('answered-correctly')) return;
+
+            if(isCorrect) {
+                btn.style.backgroundColor = 'var(--correct)';
+                btn.style.color = '#000';
+                stepContainer.classList.add('answered-correctly');
+                nextBtn.disabled = false;
+                nextBtn.classList.add('ready');
+                
+                Array.from(parent.querySelectorAll('.error-word')).forEach(b => {
+                   if(b !== btn) { b.style.opacity = '0.4'; b.style.pointerEvents = 'none'; }
+                });
+            } else {
+                btn.style.backgroundColor = 'var(--incorrect)';
+                btn.style.color = '#fff';
+                btn.style.animation = 'shake 0.4s';
+                setTimeout(() => { btn.style.animation = ''; btn.style.backgroundColor = 'transparent'; }, 800);
+            }
+        }
+
+        // --- LÓGICA DO CONSTRUTOR DE FRASES ---
+        function moveWord(chip, dzId, targetArray) {
+            if(chip.classList.contains('used')) return;
+            
+            const word = chip.innerText;
+            const dz = document.getElementById(dzId);
+            
+            const newChip = document.createElement('div');
+            newChip.className = 'word-chip';
+            newChip.style.background = '#fff';
+            newChip.style.color = '#000';
+            newChip.style.border = 'none';
+            newChip.innerText = word;
+            dz.appendChild(newChip);
+            
+            chip.classList.add('used');
+
+            buildState[dzId].push(word);
+
+            if(buildState[dzId].length === targetArray.length) {
+                const isCorrect = JSON.stringify(buildState[dzId]) === JSON.stringify(targetArray);
+                
+                if(isCorrect) {
+                    dz.classList.add('success');
+                    Array.from(dz.children).forEach(c => {
+                        c.style.background = 'var(--correct)';
+                        c.style.color = '#000';
+                    });
+                    nextBtn.disabled = false;
+                    nextBtn.classList.add('ready');
+                } else {
+                    dz.style.borderColor = 'var(--incorrect)';
+                    dz.style.animation = 'shake 0.4s';
+                    
+                    setTimeout(() => {
+                        dz.innerHTML = '';
+                        dz.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+                        dz.style.animation = '';
+                        buildState[dzId] = [];
+                        
+                        const bankChips = chip.parentElement.querySelectorAll('.word-chip');
+                        bankChips.forEach(c => c.classList.remove('used'));
+                    }, 800);
+                }
+            }
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
